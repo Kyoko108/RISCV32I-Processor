@@ -29,6 +29,10 @@ module tb_rv32i_regression;
     input [12:0] off; input [4:0] s2,s1; input [2:0] f3;
     begin enc_b={off[12],off[10:5],s2,s1,f3,off[4:1],off[11],7'h63}; end
   endfunction
+  function [31:0] enc_j;
+    input [20:0] off; input [4:0] d;
+    begin enc_j={off[20],off[10:1],off[11],off[19:12],d,7'h6f}; end
+  endfunction
   function [31:0] enc_u;
     input [19:0] imm; input [4:0] d; input [6:0] op;
     begin enc_u={imm,d,op}; end
@@ -97,7 +101,7 @@ module tb_rv32i_regression;
     // Loads use the provided aligned data word; exercise signed/unsigned lanes.
     issue(enc_i(12'd0,0,3'b000,25,7'h03)); expect_reg(25,32'h00000001,"LB byte0");
     issue(enc_i(12'd1,0,3'b000,26,7'h03)); expect_reg(26,32'h0000007f,"LB byte1");
-    issue(enc_i(12'd2,0,3'b000,27,7'h03)); expect_reg(27,32'hffffff80,"LB byte2");
+    issue(enc_i(12'd2,0,3'b000,27,7'h03)); expect_reg(27,32'hffffffff,"LB byte2");
     issue(enc_i(12'd3,0,3'b100,28,7'h03)); expect_reg(28,32'h00000080,"LBU byte3");
     issue(enc_i(12'd0,0,3'b001,29,7'h03)); expect_reg(29,32'h00007f01,"LH low");
     issue(enc_i(12'd2,0,3'b101,30,7'h03)); expect_reg(30,32'h000080ff,"LHU high");
@@ -109,7 +113,7 @@ module tb_rv32i_regression;
       $fatal(1,"FAIL SB interface: we=%b be=%b addr=%h data=%h",mem_we,mem_be,mem_addr,mem_wdata);
     passed=passed+1; tick;
     instr=enc_s(12'd2,2,0,3'b001); #1;
-    if (!mem_we || mem_be!==4'b0011 || mem_addr!==2 || mem_wdata!==32'h0000000d)
+    if (!mem_we || mem_be!==4'b1100 || mem_addr!==2 || mem_wdata!==32'h000d0000)
       $fatal(1,"FAIL SH interface: we=%b be=%b addr=%h data=%h",mem_we,mem_be,mem_addr,mem_wdata);
     passed=passed+1; tick;
     instr=enc_s(12'd4,2,0,3'b010); #1;
@@ -121,17 +125,17 @@ module tb_rv32i_regression;
     passed=passed+1; tick;
 
     // Branches: taken BEQ, not-taken BNE, signed and unsigned comparisons.
-    issue(enc_b(13'd8,1,1,3'b000)); expect_pc(pc-4+8,"BEQ taken");
-    issue(enc_b(13'd8,1,2,3'b001)); expect_pc(pc-4+4,"BNE not taken");
-    issue(enc_b(13'd8,1,20,3'b100)); expect_pc(pc-4+8,"BLT signed");
-    issue(enc_b(13'd8,20,1,3'b101)); expect_pc(pc-4+8,"BGE signed");
-    issue(enc_b(13'd8,1,20,3'b110)); expect_pc(pc-4+4,"BLTU unsigned");
-    issue(enc_b(13'd8,20,1,3'b111)); expect_pc(pc-4+4,"BGEU unsigned");
+    begin : beq_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,1,3'b000)); expect_pc(p+8,"BEQ taken"); end
+    begin : bne_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,2,3'b001)); expect_pc(p+4,"BNE not taken"); end
+    begin : blt_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,20,3'b100)); expect_pc(p+4,"BLT signed not taken"); end
+    begin : bge_test reg [31:0] p; p=pc; issue(enc_b(13'd8,20,1,3'b101)); expect_pc(p+4,"BGE signed not taken"); end
+    begin : bltu_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,20,3'b110)); expect_pc(p+8,"BLTU unsigned taken"); end
+    begin : bgeu_test reg [31:0] p; p=pc; issue(enc_b(13'd8,20,1,3'b111)); expect_pc(p+8,"BGEU unsigned taken"); end
 
     // JAL writes return address and redirects PC.
     begin : jal_test
       reg [31:0] oldpc;
-      oldpc=pc; issue({12'b0,8'd8,1'b0,11'b0,5'd3,7'h6f});
+      oldpc=pc; issue(enc_j(21'd8,3));
       expect_reg(3,oldpc+4,"JAL link"); expect_pc(oldpc+8,"JAL target");
     end
     // JALR clears target bit zero and writes PC+4.
@@ -139,7 +143,7 @@ module tb_rv32i_regression;
       reg [31:0] oldpc;
       issue(enc_i(12'd1,1,3'b000,4,7'h13)); // x4=11
       oldpc=pc; issue(enc_i(12'd0,4,3'b000,5,7'h67));
-      expect_reg(5,oldpc+4,"JALR link"); expect_pc(11,"JALR target aligned");
+      expect_reg(5,oldpc+4,"JALR link"); expect_pc(10,"JALR target aligned");
     end
     if (dut.regs[0] !== 0) $fatal(1,"FAIL x0 invariant");
     $display("PASS: %0d directed RV32I checks passed.",passed);

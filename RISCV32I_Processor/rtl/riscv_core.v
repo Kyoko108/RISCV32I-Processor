@@ -117,6 +117,19 @@ module riscv_core (
         end
     end
 
+    // Assert the external write strobe only for legal RV32I stores.
+    // Keeping this separate from byte-lane generation avoids an undriven
+    // control signal and prevents writes for non-store instructions.
+    always @* begin
+        do_write = 1'b0;
+        if (opcode == 7'b0100011) begin
+            case (funct3)
+                3'b000, 3'b001, 3'b010: do_write = 1'b1; // SB, SH, SW
+                default: do_write = 1'b0;
+            endcase
+        end
+    end
+
     // Byte/halfword/word store lane selection.
     always @* begin
         byte_enable = 4'b0000;

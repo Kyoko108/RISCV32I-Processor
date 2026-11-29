@@ -82,12 +82,12 @@ module tb_rv32i_regression;
     issue(enc_r(0,2,1,3'b111,14)); expect_reg(14,8,"AND");
     issue(enc_r(0,2,1,3'b110,15)); expect_reg(15,15,"OR");
     issue(enc_r(0,2,1,3'b100,16)); expect_reg(16,7,"XOR");
-    issue(enc_r(0,2,1,3'b001,17)); expect_reg(17,80,"SLL");
-    issue(enc_r(0,2,1,3'b101,18)); expect_reg(18,5,"SRL");
-    issue(enc_r(7'h20,2,1,3'b101,19)); expect_reg(19,5,"SRA");
+    issue(enc_r(0,4,1,3'b001,17)); expect_reg(17,40,"SLL");
+    issue(enc_r(0,4,1,3'b101,18)); expect_reg(18,2,"SRL");
+    issue(enc_r(7'h20,4,1,3'b101,19)); expect_reg(19,2,"SRA");
     issue(enc_i(12'hfff,0,3'b000,20,7'h13)); // x20 = -1
     issue(enc_r(0,20,1,3'b010,21)); expect_reg(21,0,"SLT positive vs -1");
-    issue(enc_r(0,20,1,3'b011,22)); expect_reg(22,0,"SLTU positive vs unsigned max");
+    issue(enc_r(0,20,1,3'b011,22)); expect_reg(22,1,"SLTU positive vs unsigned max");
 
     // Upper immediates. AUIPC result is based on the PC of its own instruction.
     issue(enc_u(20'h12345,23,7'h37)); expect_reg(23,32'h12345000,"LUI");

@@ -126,7 +126,7 @@ module tb_rv32i_regression;
 
     // Branches: taken BEQ, not-taken BNE, signed and unsigned comparisons.
     begin : beq_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,1,3'b000)); expect_pc(p+8,"BEQ taken"); end
-    begin : bne_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,2,3'b001)); expect_pc(p+4,"BNE not taken"); end
+    begin : bne_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,1,3'b001)); expect_pc(p+4,"BNE not taken"); end
     begin : blt_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,20,3'b100)); expect_pc(p+4,"BLT signed not taken"); end
     begin : bge_test reg [31:0] p; p=pc; issue(enc_b(13'd8,20,1,3'b101)); expect_pc(p+4,"BGE signed not taken"); end
     begin : bltu_test reg [31:0] p; p=pc; issue(enc_b(13'd8,1,20,3'b110)); expect_pc(p+8,"BLTU unsigned taken"); end

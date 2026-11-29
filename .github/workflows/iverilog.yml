@@ -17,18 +17,21 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Install Icarus Verilog
         run: |
           sudo apt-get update
           sudo apt-get install -y iverilog
-
-      - name: Compile RV32I core and testbench
+      - name: Compile smoke test
         working-directory: RISCV32I_Processor
         run: |
           mkdir -p build
-          iverilog -g2012 -Wall -o build/riscv_test rtl/riscv_core.v tb/tb_riscv_core.v
-
-      - name: Run simulation
+          iverilog -g2012 -Wall -o build/smoke rtl/riscv_core.v tb/tb_riscv_core.v
+      - name: Run smoke test
         working-directory: RISCV32I_Processor
-        run: vvp build/riscv_test
+        run: vvp build/smoke
+      - name: Compile directed RV32I regression
+        working-directory: RISCV32I_Processor
+        run: iverilog -g2012 -Wall -o build/regression rtl/riscv_core.v tb/tb_rv32i_regression.v
+      - name: Run directed RV32I regression
+        working-directory: RISCV32I_Processor
+        run: vvp build/regression
